@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Funil de Vendas Suri - V1 com Análise MTD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            font-weight: 300;
+            background: linear-gradient(135deg, #F5F7FA 0%, #FAFBFC 100%);
+            color: #1A1D2E;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 32px 0;
+            margin-bottom: 40px;
+            border-bottom: 1px solid rgba(91, 104, 245, 0.1);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            height: 40px;
+            width: auto;
+        }
+
+        .header-title {
+            font-weight: 500;
+            font-size: 28px;
+            color: #1A1D2E;
+            letter-spacing: -0.02em;
+        }
+
+        .period-badge {
+            background: rgba(91, 104, 245, 0.1);
+            color: #5B68F5;
+            padding: 12px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Estilos para Metas Fixas */
+        .metas-fixas {
+            background: rgba(91, 104, 245, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid rgba(91, 104, 245, 0.1);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .meta-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid rgba(91, 104, 245, 0.1);
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .meta-label {
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .meta-value {
+            font-weight: 600;
+            color: #5B68F5;
+            font-size: 14px;
+        }
+
+        /* FUNIL */
+        .funnel-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+            margin: 48px 0;
+            flex-wrap: wrap;
+        }
+
+        .funnel-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            padding: 32px 24px;
+            border-radius: 20px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+            text-align: center;
+            min-width: 200px;
+            flex: 1;
+            max-width: 280px;
+            transition: transform 0.3s;
+        }
+
+        .funnel-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .funnel-number {
+            font-size: 48px;
+            font-weight: 300;
+            color: #1A1D2E;
+            margin-bottom: 8px;
+        }
+
+        .funnel-label {
+            font-size: 14px;
+            color: #6B7280;
+            margin-bottom: 16px;
+            text-transform: lowercase;
+        }
+
+        .funnel-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .funnel-badge.negative {
+            background: rgba(233, 69, 96, 0.1);
+            color: #E94560;
+        }
+
+        .funnel-badge.positive {
+            background: rgba(46, 196, 182, 0.1);
+            color: #2EC4B6;
+        }
+
+        .arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .arrow-symbol {
+            font-size: 24px;
+            color: #5FC88F;
+        }
+
+        .conversion-badge {
+            background: #5FC88F;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* RECEITA CARD */
+        .revenue-card {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 32px;
+            border-radius: 20px;
+            margin: 48px 0;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+        }
+
+        .revenue-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 24px;
+            color: #1A1D2E;
+        }
+
+        .revenue-values {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .revenue-current {
+            font-size: 36px;
+            font-weight: 600;
+            color: #5B68F5;
+        }
+
+        .revenue-target {
+            font-size: 16px;
+            color: #6B7280;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(91, 104, 245, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #5B68F5, #5FC88F);
+            border-radius: 6px;
+            transition: width 0.6s ease;
+        }
+
+        /* MTD SECTION */
+        .mtd-section {
+            margin-top: 80px;
+            padding-top: 60px;
+            border-top: 2px solid rgba(91, 104, 245, 0.1);
+        }
+
+        .mtd-section h2 {
+            font-weight: 500;
+            font-size: 28px;
+            color: #1A1D2E;
+            margin-bottom: 48px;
+            text-align: center;
+        }
+
+        .mtd-block {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 32px;
+            margin-bottom: 48px;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 32px;
+            border-radius: 20px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+        }
+
+        .mtd-card-left {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .mtd-number {
+            font-size: 56px;
+            font-weight: 300;
+            color: #5B68F5;
+        }
+
+        .mtd-label {
+            font-size: 18px;
+            font-weight: 500;
+            color: #1A1D2E;
+        }
+
+        .mtd-meta {
+            font-size: 14px;
+            color: #6B7280;
+        }
+
+        .mtd-status {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 1.5;
+        }
+
+        .mtd-status.positive {
+            background: rgba(46, 196, 182, 0.1);
+            color: #2EC4B6;
+        }
+
+        .mtd-status.negative {
+            background: rgba(233, 69, 96, 0.1);
+            color: #E94560;
+        }
+
+        .mtd-chart-right {
+            display: flex;
+            align-items: center;
+            min-height: 300px;
+            height: 400px;
+        }
+
+        .mtd-chart-right canvas {
+            width: 100% !important;
+            max-height: 400px !important;
+        }
+
+        /* SUMMARY */
+        .summary {
+            margin: 48px 0;
+            padding: 24px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+            text-align: center;
+            font-size: 15px;
+            line-height: 1.8;
+            color: #4A5568;
+        }
+
+        .summary strong {
+            color: #1A1D2E;
+            font-weight: 600;
+        }
+
+        /* FOOTER */
+        .footer {
+            margin-top: 80px;
+            padding: 32px 0;
+            text-align: center;
+            border-top: 1px solid rgba(91, 104, 245, 0.1);
+        }
+
+        .developer-credit {
+            font-size: 14px;
+            color: #6B7280;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .heart {
+            color: #5B68F5;
+            font-size: 16px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 968px) {
+            .mtd-block {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+
+            .funnel-container {
+                flex-direction: column;
+            }
+
+            .arrow {
+                transform: rotate(90deg);
+            }
+
+            .metas-fixas {
+                flex-direction: column;
+            }
+
+            .meta-item {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <header class="header">
+            <div class="header-left">
+                <img src="https://www.genspark.ai/api/files/s/rKZUMQt4" alt="Suri Logo" class="logo">
+                <h1 class="header-title">Funil de Vendas Suri - V1</h1>
+            </div>
+            <div class="header-right">
+                <span class="period-badge">Novembro 2025</span>
+            </div>
+        </header>
+
+        <!-- METAS FIXAS -->
+        <div class="metas-fixas">
+            <div class="meta-item">
+                <span class="meta-label">Meta de Agendamentos:</span>
+                <span class="meta-value">1.239</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Meta de Reuniões:</span>
+                <span class="meta-value">917</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Meta de Vendas:</span>
+                <span class="meta-value">220</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Meta de Receita:</span>
+                <span class="meta-value">R$ 187.042,70</span>
+            </div>
+        </div>
+
+        <!-- FUNIL PRINCIPAL -->
+        <div class="funnel-container">
+            <div class="funnel-card">
+                <div class="funnel-number" id="num-agend">602</div>
+                <div class="funnel-label">agendados</div>
+                <span class="funnel-badge negative" id="badge-agend">-51% (-637)</span>
+            </div>
+
+            <div class="arrow">
+                <span class="conversion-badge" id="conv-agend-shows">70%</span>
+                <span class="arrow-symbol">→</span>
+            </div>
+
+            <div class="funnel-card">
+                <div class="funnel-number" id="num-shows">419</div>
+                <div class="funnel-label">reuniões</div>
+                <span class="funnel-badge negative" id="badge-shows">-54% (-498)</span>
+            </div>
+
+            <div class="arrow">
+                <span class="conversion-badge" id="conv-shows-vendas">20%</span>
+                <span class="arrow-symbol">→</span>
+            </div>
+
+            <div class="funnel-card">
+                <div class="funnel-number" id="num-vendas">84</div>
+                <div class="funnel-label">Vendas</div>
+                <span class="funnel-badge negative" id="badge-vendas">-62% (-136)</span>
+            </div>
+        </div>
+
+        <!-- CARD DE RECEITA -->
+        <div class="revenue-card">
+            <div class="revenue-title">Receita MTD vs Meta</div>
+            <div class="revenue-values">
+                <div class="revenue-current" id="receita-atual">R$ 81.449</div>
+                <div class="revenue-target">Meta: <span id="receita-meta">R$ 187.043</span></div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="receita-progress" style="width: 44%"></div>
+            </div>
+        </div>
+
+        <!-- RESUMO EXECUTIVO -->
+        <div class="summary">
+            Neste mês, geramos <strong>602 agendados</strong>, <strong>419 reuniões</strong> e <strong>84 vendas</strong>,
+            com conversão de <strong>70%</strong> e <strong>20%</strong> entre as etapas e receita de
+            <strong>R$ 81.449</strong> em relação à meta de <strong>R$ 187.043</strong>.
+        </div>
+
+        <!-- SEÇÃO MTD COM GRÁFICOS -->
+        <div class="mtd-section">
+            <h2>Análise MTD por Etapa</h2>
+
+            <!-- BLOCO 1: AGENDAMENTOS -->
+            <div class="mtd-block">
+                <div class="mtd-card-left">
+                    <div class="mtd-number" id="mtd-num-agend">602</div>
+                    <div class="mtd-label">AGENDADOS em Novembro</div>
+                    <div class="mtd-meta">Meta mensal: <span id="meta-agend-display">1.239</span></div>
+                    <div class="mtd-status negative" id="status-agend">
+                        51% abaixo da meta para alcançar o objetivo mensal
+                    </div>
+                </div>
+                <div class="mtd-chart-right">
+                    <canvas id="chart-agendados"></canvas>
+                </div>
+            </div>
+
+            <!-- BLOCO 2: SHOWS -->
+            <div class="mtd-block">
+                <div class="mtd-card-left">
+                    <div class="mtd-number" id="mtd-num-shows">419</div>
+                    <div class="mtd-label">Reuniões em Novembro</div>
+                    <div class="mtd-meta">Meta mensal: <span id="meta-shows-display">917</span></div>
+                    <div class="mtd-status negative" id="status-shows">
+                        54% abaixo da meta para alcançar o objetivo mensal
+                    </div>
+                </div>
+                <div class="mtd-chart-right">
+                    <canvas id="chart-shows"></canvas>
+                </div>
+            </div>
+
+            <!-- BLOCO 3: VENDAS -->
+            <div class="mtd-block">
+                <div class="mtd-card-left">
+                    <div class="mtd-number" id="mtd-num-vendas">84</div>
+                    <div class="mtd-label">Vendas em Novembro</div>
+                    <div class="mtd-meta">Meta mensal: <span id="meta-vendas-display">220</span></div>
+                    <div class="mtd-status negative" id="status-vendas">
+                        62% abaixo da meta para alcançar o objetivo mensal
+                    </div>
+                </div>
+                <div class="mtd-chart-right">
+                    <canvas id="chart-vendas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <div class="developer-credit">
+                Desenvolvido por Mika <span class="heart">❤️</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // CONFIGURAÇÃO DAS METAS FIXAS
+        const METAS = {
+            agendamentos: 1239,
+            reunioes: 917,
+            vendas: 220,
+            receita: 187042.70
+        };
+
+        // URLs das planilhas Google Sheets
+        const SHEETS_URLS = {
+            agendamentos: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRe_Y4u5cEYwDTCOXH5sVMQWoAv0NRvDo5R_5Dqtm7E8zsdAWdGTzKYj1KCEvdshMXG2qQGMD5zBuEM/pub?gid=0&single=true&output=csv',
+            shows: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRe_Y4u5cEYwDTCOXH5sVMQWoAv0NRvDo5R_5Dqtm7E8zsdAWdGTzKYj1KCEvdshMXG2qQGMD5zBuEM/pub?gid=1235747938&single=true&output=csv',
+            vendas: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRe_Y4u5cEYwDTCOXH5sVMQWoAv0NRvDo5R_5Dqtm7E8zsdAWdGTzKYj1KCEvdshMXG2qQGMD5zBuEM/pub?gid=561822321&single=true&output=csv',
+            receita: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRe_Y4u5cEYwDTCOXH5sVMQWoAv0NRvDo5R_5Dqtm7E8zsdAWdGTzKYj1KCEvdshMXG2qQGMD5zBuEM/pub?gid=1112498764&single=true&output=csv'
+        };
+
+        // Dados reais de novembro 2025
+        const diasMes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+        
+        // Dados acumulados reais
+        const agendadosAcumulado = [0, 0, 50, 92, 101, 169, 206, 207, 207, 264, 303, 361, 398, 445, 445, 445, 503, 544, 598, 598, 602];
+        const showsAcumulado = [0, 0, 39, 68, 76, 117, 141, 142, 142, 181, 203, 226, 255, 288, 288, 288, 327, 366, 395, 418, 419];
+        const vendasAcumulado = [0, 0, 2, 6, 7, 15, 19, 20, 20, 27, 32, 37, 40, 47, 50, 63, 63, 69, 80, 84, 84];
+
+        let chartAgendados, chartShows, chartVendas;
+
+        function calcularMeta(metaMensal, diasTotal = 30) {
+            return diasMes.map(dia => (metaMensal / diasTotal) * dia);
+        }
+
+        function criarGrafico(canvasId, label, dadosReais, dadosMeta, cor) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            return new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: diasMes,
+                    datasets: [
+                        {
+                            label: label,
+                            data: dadosReais,
+                            borderColor: cor,
+                            backgroundColor: cor + '20',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: 'Meta',
+                            data: dadosMeta,
+                            borderColor: '#E5E7EB',
+                            backgroundColor: 'transparent',
+                            fill: false,
+                            tension: 0,
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: { family: 'Sora', size: 12 },
+                                usePointStyle: true,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: { family: 'Sora', size: 13 },
+                            bodyFont: { family: 'Sora', size: 12 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { 
+                                display: true, 
+                                text: 'Dia do Mês', 
+                                font: { family: 'Sora', size: 12 } 
+                            },
+                            grid: { display: false }
+                        },
+                        y: {
+                            title: { 
+                                display: true, 
+                                text: 'Quantidade Acumulada', 
+                                font: { family: 'Sora', size: 12 } 
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function atualizarDashboard(dados) {
+            // Atualizar números principais
+            const agendados = dados.agendados || 602;
+            const reunioes = dados.reunioes || 419;
+            const vendas = dados.vendas || 84;
+            const receita = dados.receita || 81449.07;
+
+            document.getElementById('num-agend').textContent = agendados;
+            document.getElementById('num-shows').textContent = reunioes;
+            document.getElementById('num-vendas').textContent = vendas;
+            document.getElementById('receita-atual').textContent = 'R$ ' + receita.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+
+            // Calcular badges com base nas metas fixas
+            const diffAgend = agendados - METAS.agendamentos;
+            const diffReunioes = reunioes - METAS.reunioes;
+            const diffVendas = vendas - METAS.vendas;
+
+            const percAgend = Math.round((diffAgend / METAS.agendamentos) * 100);
+            const percReunioes = Math.round((diffReunioes / METAS.reunioes) * 100);
+            const percVendas = Math.round((diffVendas / METAS.vendas) * 100);
+
+            // Atualizar badges
+            const badgeAgend = document.getElementById('badge-agend');
+            badgeAgend.textContent = `${percAgend}% (${diffAgend})`;
+            badgeAgend.className = 'funnel-badge ' + (percAgend >= 0 ? 'positive' : 'negative');
+
+            const badgeShows = document.getElementById('badge-shows');
+            badgeShows.textContent = `${percReunioes}% (${diffReunioes})`;
+            badgeShows.className = 'funnel-badge ' + (percReunioes >= 0 ? 'positive' : 'negative');
+
+            const badgeVendas = document.getElementById('badge-vendas');
+            badgeVendas.textContent = `${percVendas}% (${diffVendas})`;
+            badgeVendas.className = 'funnel-badge ' + (percVendas >= 0 ? 'positive' : 'negative');
+
+            // Calcular conversões
+            const convAgendShows = reunioes > 0 ? Math.round((reunioes / agendados) * 100) : 0;
+            const convShowsVendas = vendas > 0 ? Math.round((vendas / reunioes) * 100) : 0;
+
+            document.getElementById('conv-agend-shows').textContent = convAgendShows + '%';
+            document.getElementById('conv-shows-vendas').textContent = convShowsVendas + '%';
+
+            // Atualizar receita
+            const percReceita = Math.round((receita / METAS.receita) * 100);
+            document.getElementById('receita-progress').style.width = Math.min(percReceita, 100) + '%';
+
+            // Atualizar números MTD
+            document.getElementById('mtd-num-agend').textContent = agendados;
+            document.getElementById('mtd-num-shows').textContent = reunioes;
+            document.getElementById('mtd-num-vendas').textContent = vendas;
+
+            // Atualizar status MTD
+            document.getElementById('status-agend').textContent = 
+                `${Math.abs(percAgend)}% ${percAgend >= 0 ? 'acima' : 'abaixo'} da meta para alcançar o objetivo mensal`;
+            document.getElementById('status-shows').textContent = 
+                `${Math.abs(percReunioes)}% ${percReunioes >= 0 ? 'acima' : 'abaixo'} da meta para alcançar o objetivo mensal`;
+            document.getElementById('status-vendas').textContent = 
+                `${Math.abs(percVendas)}% ${percVendas >= 0 ? 'acima' : 'abaixo'} da meta para alcançar o objetivo mensal`;
+
+            // Atualizar classes de status
+            document.getElementById('status-agend').className = 'mtd-status ' + (percAgend >= 0 ? 'positive' : 'negative');
+            document.getElementById('status-shows').className = 'mtd-status ' + (percReunioes >= 0 ? 'positive' : 'negative');
+            document.getElementById('status-vendas').className = 'mtd-status ' + (percVendas >= 0 ? 'positive' : 'negative');
+        }
+
+        function inicializarGraficos() {
+            const metasAgend = calcularMeta(METAS.agendamentos);
+            const metasReunioes = calcularMeta(METAS.reunioes);
+            const metasVendas = calcularMeta(METAS.vendas);
+
+            if (chartAgendados) chartAgendados.destroy();
+            if (chartShows) chartShows.destroy();
+            if (chartVendas) chartVendas.destroy();
+
+            chartAgendados = criarGrafico('chart-agendados', 'AGENDADOS', agendadosAcumulado, metasAgend, '#5B68F5');
+            chartShows = criarGrafico('chart-shows', 'Reuniões', showsAcumulado, metasReunioes, '#5FC88F');
+            chartVendas = criarGrafico('chart-vendas', 'Vendas', vendasAcumulado, metasVendas, '#2EC4B6');
+        }
+
+        // Inicializar na carga da página
+        document.addEventListener('DOMContentLoaded', function() {
+            atualizarDashboard({
+                agendados: 602,
+                reunioes: 419,
+                vendas: 84,
+                receita: 81449.07
+            });
+            inicializarGraficos();
+        });
+
+        // Auto-atualização a cada 30 segundos
+        setInterval(function() {
+            console.log('Atualizando dashboard...');
+            location.reload();
+        }, 30000);
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"rayId":"9a3b06faeb55f630","serverTiming":{"name":{"cfExtPri":true,"cfEdge":true,"cfOrigin":true,"cfL4":true,"cfSpeedBrain":true,"cfCacheStatus":true}},"version":"2025.9.1","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
+</body>
+</html>
+    <script id="html_badge_script1">
+        window.__genspark_remove_badge_link = "https://www.genspark.ai/api/html_badge/" +
+            "remove_badge?token=To%2FBnjzloZ3UfQdcSaYfDmjZ8hOfxn0ORtYwrqFpVi3NESo7Y5c2exZlQQiX0TFBbhs3gAseasdEM2skj0dYAZUITkLp%2F2S3zcrij6b2SRJg0F%2F5UyQSJSEkiu5PSmqnHWE2PXmMW0DOv1hGt5oEc%2B9t6kSIBl9XL3OaAbKNaFqqB9XFi7C2VOk5t8DcAKcJlhk%2BcPRIT8Z1gOy5A60LrQ2ojviFFvnuoG5wOlE%2FZrz1qZCUJL9T5LSxGkmXH%2FXnxTamOkBhyzgYvqiDI0UvwQyZWVghMrQ4ZuQvmJb71SfkhLuIfrTtHdRH%2BM0NzES1HL5gNokIKoLt9DbOliy2QfuCzMxwIXbfbPqEN%2FiNvg7jJy35Gxe3Q9JayP0fmHDX4EFjULE28T1tAARk2SKk3XmRXadaxt9mzTyij%2FuoVj06iahH5etVuQwDFVxMCzsZNX6wMRhq1GtApdDxVdXw1ZtlbwaR%2BFy%2BJ%2BQ%2FxsBxWQ6%2BARXpp2nPHlU4Ek%2F2yecIQjHTUvMhWMNOvRNx7mH1%2BKbsG9v0XZNdgylFfQiRTy3Eth1XurlS9wXNnnn9cHV2bi5%2B4Z6W2Co4D7iezogVTkxfugqoNCW%2BERUQ3mbFezQXacAEfuvcNnTP5wxnSjI2";
+        window.__genspark_locale = "pt-BR";
+        window.__genspark_token = "To/BnjzloZ3UfQdcSaYfDmjZ8hOfxn0ORtYwrqFpVi3NESo7Y5c2exZlQQiX0TFBbhs3gAseasdEM2skj0dYAZUITkLp/2S3zcrij6b2SRJg0F/5UyQSJSEkiu5PSmqnHWE2PXmMW0DOv1hGt5oEc+9t6kSIBl9XL3OaAbKNaFqqB9XFi7C2VOk5t8DcAKcJlhk+cPRIT8Z1gOy5A60LrQ2ojviFFvnuoG5wOlE/Zrz1qZCUJL9T5LSxGkmXH/XnxTamOkBhyzgYvqiDI0UvwQyZWVghMrQ4ZuQvmJb71SfkhLuIfrTtHdRH+M0NzES1HL5gNokIKoLt9DbOliy2QfuCzMxwIXbfbPqEN/iNvg7jJy35Gxe3Q9JayP0fmHDX4EFjULE28T1tAARk2SKk3XmRXadaxt9mzTyij/uoVj06iahH5etVuQwDFVxMCzsZNX6wMRhq1GtApdDxVdXw1ZtlbwaR+Fy+J+Q/xsBxWQ6+ARXpp2nPHlU4Ek/2yecIQjHTUvMhWMNOvRNx7mH1+KbsG9v0XZNdgylFfQiRTy3Eth1XurlS9wXNnnn9cHV2bi5+4Z6W2Co4D7iezogVTkxfugqoNCW+ERUQ3mbFezQXacAEfuvcNnTP5wxnSjI2";
+    </script>
+    
+    <script id="html_notice_dialog_script" src="https://www.genspark.ai/notice_dialog.js"></script>
+    
